@@ -15,7 +15,7 @@ using Biplots
 using Tables
 using LaTeXStrings
 
-dir = "C:/Users/93652672/Documents/GitHub/Paramecium-temperature-predator-ORCC-/rk temperature predator responses/"
+dir = "C:/Users/93652672/OneDrive - University of Nebraska/Documents/GitHub/Paramecium-temperature-predator-ORCC-/rk temperature predator responses/"
 cd(dir)
 pwd() # check your pathway
 readdir()
@@ -241,6 +241,8 @@ mm_k_int = fit(MixedModel, @formula(fitted_k ~ env_temp * athome * copepods + (1
 
 # first, do the treatments affect the PCAs?
 mm_r_int = fit(MixedModel, @formula(PCA1 ~ env_temp * copepods + (1|names)), df_home)
+mm_r_int = fit(MixedModel, @formula(PCA1 ~ env_temp + copepods + (1|names)), df_home)
+
 mm_r_int = fit(MixedModel, @formula(PCA2 ~ env_temp * copepods + (1|names)), df_home)
 
 # second, do the PCAs affect r and K?
