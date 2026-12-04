@@ -235,6 +235,20 @@ mm_k_int = fit(MixedModel, @formula(fitted_k ~ env_temp * athome + (1|names)), g
 mm_k_int = fit(MixedModel, @formula(fitted_r ~ env_temp * athome * copepods + (1|names)), dfA)
 mm_k_int = fit(MixedModel, @formula(fitted_k ~ env_temp * athome * copepods + (1|names)), dfA)
 
+# Tony and Kristi, these next few lines is where we would implement the temperature-split common gardent models
+
+# model for 22
+
+gbye_22 = dfA[findall(dfA.env_temp .== 22),:]
+
+mm_r_int = fit(MixedModel, @formula(fitted_r ~ env_temp * athome + (1|names)), gbye_22)
+mm_k_int = fit(MixedModel, @formula(fitted_k ~ env_temp * athome + (1|names)), gbye_22)
+
+
+# model for 26
+
+
+
 # ============================================================================
 # 8. Test if PCA scores predict fitted r and K
 # ============================================================================
