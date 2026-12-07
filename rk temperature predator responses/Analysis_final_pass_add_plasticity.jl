@@ -21,6 +21,8 @@ cd(dir)
 pwd() # check your pathway
 readdir()
 
+dir = "/Users/thisisme710/Documents/GitHub/Paramecium-temperature-predator-ORCC-/rk temperature predator responses/"
+cd(dir)
 ########### test 
 
 # ============================================================================
@@ -523,18 +525,119 @@ yreg = lm(@formula(pc1 ~ pc2), df3_home)
 kresids = df3_home.k_diffs - predict(xreg)
 pc1resids = df3_home.pc1 - predict(yreg)
 
-df = DataFrame(kresid = kresids)
+df = DataFrame(kresid = kresids, pc1resid = pc1resids)
+partialreg = lm(@formula(kresid ~ pc1resid), df)
 
-    new_x = DataFrame(pc1resid = range(minimum(pc1resids), maximum(pc1resids), length=10))
-    df_predict_y = predict(partialreg, new_x, interval=:confidence, level = 0.95)
-        df_predict_y[!,:prediction] = convert.(Float64,df_predict_y.prediction)
-        df_predict_y[!,:lower] = convert.(Float64,df_predict_y.lower)
-        df_predict_y[!,:upper] = convert.(Float64,df_predict_y.upper)
+new_x = DataFrame(pc1resid = range(minimum(pc1resids), maximum(pc1resids), length=10))
+df_predict_y = predict(partialreg, new_x, interval=:confidence, level=0.95)
+df_predict_y[!, :prediction] = convert.(Float64, df_predict_y.prediction)
+df_predict_y[!, :lower] = convert.(Float64, df_predict_y.lower)
+df_predict_y[!, :upper] = convert.(Float64, df_predict_y.upper)
 
 p6 = plot(new_x.pc1resid, df_predict_y.prediction,
-        ribbon=(df_predict_y.prediction .- df_predict_y.lower, df_predict_y.upper .- df_predict_y.prediction),
-        fillalpha=0.2)
-        scatter!(p6,pc1resids,kresids)
+    ribbon=(df_predict_y.prediction .- df_predict_y.lower,
+            df_predict_y.upper .- df_predict_y.prediction),
+    fillalpha=0.2,
+    title="Shift in K versus PC1",
+    xlabel="PC1 adjusted for PC2",
+    ylabel="Shift in carrying capacity, K (adjusted)",
+    label="Fitted line")
+scatter!(p6, pc1resids, kresids, label="Evolved lines")
+
+xreg = lm(@formula(mean_k ~ pc2), df3_home)
+yreg = lm(@formula(pc1 ~ pc2), df3_home)
+
+kresids = df3_home.mean_k - predict(xreg)
+pc1resids = df3_home.pc1 - predict(yreg)
+
+df = DataFrame(kresid = kresids, pc1resid = pc1resids)
+partialreg = lm(@formula(kresid ~ pc1resid), df)
+
+new_x = DataFrame(pc1resid = range(minimum(pc1resids), maximum(pc1resids), length=10))
+df_predict_y = predict(partialreg, new_x, interval=:confidence, level=0.95)
+df_predict_y[!, :prediction] = convert.(Float64, df_predict_y.prediction)
+df_predict_y[!, :lower] = convert.(Float64, df_predict_y.lower)
+df_predict_y[!, :upper] = convert.(Float64, df_predict_y.upper)
+
+p_k_home_mean = plot(new_x.pc1resid, df_predict_y.prediction,
+    ribbon=(df_predict_y.prediction .- df_predict_y.lower,
+            df_predict_y.upper .- df_predict_y.prediction),
+    fillalpha=0.2,
+    title="Mean home K versus PC1",
+    xlabel="PC1 adjusted for PC2",
+    ylabel="Mean home carrying capacity, K (adjusted)",
+    label="Fitted line")
+scatter!(p_k_home_mean, pc1resids, kresids, label="Evolved lines")
+
+xreg = lm(@formula(r_diffs ~ pc2), df3_home)
+yreg = lm(@formula(pc1 ~ pc2), df3_home)
+
+rresids = df3_home.r_diffs - predict(xreg)
+pc1resids = df3_home.pc1 - predict(yreg)
+
+df = DataFrame(rresid = rresids, pc1resid = pc1resids)
+partialreg = lm(@formula(rresid ~ pc1resid), df)
+
+new_x = DataFrame(pc1resid = range(minimum(pc1resids), maximum(pc1resids), length=10))
+df_predict_y = predict(partialreg, new_x, interval=:confidence, level=0.95)
+df_predict_y[!, :prediction] = convert.(Float64, df_predict_y.prediction)
+df_predict_y[!, :lower] = convert.(Float64, df_predict_y.lower)
+df_predict_y[!, :upper] = convert.(Float64, df_predict_y.upper)
+
+p_r_home = plot(new_x.pc1resid, df_predict_y.prediction,
+    ribbon=(df_predict_y.prediction .- df_predict_y.lower,
+            df_predict_y.upper .- df_predict_y.prediction),
+    fillalpha=0.2,
+    title="Shift in r versus PC1",
+    xlabel="PC1 adjusted for PC2",
+    ylabel="Shift in growth rate, r (adjusted)",
+    label="Fitted line")
+scatter!(p_r_home, pc1resids, rresids, label="Evolved lines")
+
+xreg = lm(@formula(mean_r ~ pc2), df3_home)
+yreg = lm(@formula(pc1 ~ pc2), df3_home)
+
+rresids = df3_home.mean_r - predict(xreg)
+pc1resids = df3_home.pc1 - predict(yreg)
+
+df = DataFrame(rresid = rresids, pc1resid = pc1resids)
+partialreg = lm(@formula(rresid ~ pc1resid), df)
+
+new_x = DataFrame(pc1resid = range(minimum(pc1resids), maximum(pc1resids), length=10))
+df_predict_y = predict(partialreg, new_x, interval=:confidence, level=0.95)
+df_predict_y[!, :prediction] = convert.(Float64, df_predict_y.prediction)
+df_predict_y[!, :lower] = convert.(Float64, df_predict_y.lower)
+df_predict_y[!, :upper] = convert.(Float64, df_predict_y.upper)
+
+p_r_home_mean = plot(new_x.pc1resid, df_predict_y.prediction,
+    ribbon=(df_predict_y.prediction .- df_predict_y.lower,
+            df_predict_y.upper .- df_predict_y.prediction),
+    fillalpha=0.2,
+    title="Mean home r versus PC1",
+    xlabel="PC1 adjusted for PC2",
+    ylabel="Mean home growth rate, r (adjusted)",
+    label="Fitted line")
+scatter!(p_r_home_mean, pc1resids, rresids, label="Evolved lines")
+
+plot!(p3; title="a. Change in r and K", titlelocation=:left)
+plot!(p6; title="b. Shift in K versus PC1", titlelocation=:left, legend=:topright)
+plot!(p_k_home_mean; title="c. Mean home K versus PC1", titlelocation=:left, legend=false)
+plot!(p_r_home; title="d. Shift in r versus PC1", titlelocation=:left, legend=false)
+plot!(p_r_home_mean; title="e. Mean home r versus PC1", titlelocation=:left, legend=false)
+
+layout_5 = @layout [a{0.34w} grid(2, 2)]
+
+figure_5 = plot(p3, p6, p_k_home_mean, p_r_home, p_r_home_mean;
+    layout=layout_5, size=(1900, 1000), dpi=600,
+    margin=10Plots.mm, top_margin=5Plots.mm,
+    plot_title=" ", plot_titlevspan=0.02)
+
+
+display(figure_5)
+
+figure_path = joinpath(pwd(), "Figure4_TraitLifeHistory.png")
+savefig(figure_5, figure_path)
+println(figure_path)
 
 ####################################################################
 ####################################################################
