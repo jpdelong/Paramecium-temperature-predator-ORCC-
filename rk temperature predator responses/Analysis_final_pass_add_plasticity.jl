@@ -14,6 +14,7 @@ using MultivariateStats
 using Biplots
 using Tables
 using LaTeXStrings
+using StatsBase
 
 dir = "C:/Users/93652672/OneDrive - University of Nebraska/Documents/GitHub/Paramecium-temperature-predator-ORCC-/rk temperature predator responses/"
 cd(dir)
@@ -233,20 +234,26 @@ mm_k_int = fit(MixedModel, @formula(fitted_k ~ env_temp * athome + (1|names)), g
 
 # go ahead and put everything in together
 mm_k_int = fit(MixedModel, @formula(fitted_r ~ env_temp * athome * copepods + (1|names)), dfA)
+
+mm_k_int = fit(MixedModel, @formula(fitted_r ~ env_temp * copepods + athome + (1|names)), dfA)
+
 mm_k_int = fit(MixedModel, @formula(fitted_k ~ env_temp * athome * copepods + (1|names)), dfA)
+
+mm_k_int = fit(MixedModel, @formula(fitted_k ~ env_temp * copepods + athome + (1|names)), dfA)
 
 # Tony and Kristi, these next few lines is where we would implement the temperature-split common gardent models
 
 # model for 22
 
-gbye_22 = dfA[findall(dfA.env_temp .== 22),:]
+gbye_20 = dfA[findall(dfA.env_temp .== 20),:]
 
-mm_r_int = fit(MixedModel, @formula(fitted_r ~ env_temp * athome + (1|names)), gbye_22)
-mm_k_int = fit(MixedModel, @formula(fitted_k ~ env_temp * athome + (1|names)), gbye_22)
+mm_r_int = fit(MixedModel, @formula(fitted_r ~ PCA1 * PCA2 * athome + (1|names)), gbye_20)
+mm_r_int = fit(MixedModel, @formula(fitted_k ~ PCA1 * PCA2 + (1|names)), gbye_20)
 
+gbye_26 = dfA[findall(dfA.env_temp .== 26),:]
 
-# model for 26
-
+mm_r_int = fit(MixedModel, @formula(fitted_r ~ PCA1 * PCA2 * athome + (1|names)), gbye_26)
+mm_r_int = fit(MixedModel, @formula(fitted_k ~ PCA1 * PCA2 * athome + (1|names)), gbye_26)
 
 
 # ============================================================================
@@ -453,7 +460,6 @@ savefig(figure2,"vectors.png")
 diffs_mdl1 = lm(@formula(r_diffs ~ env_temp * copepods), df3_home)
 diffs_mdl1 = lm(@formula(r_diffs ~ env_temp + copepods), df3_home)
 
-
 diffs_mdl1 = lm(@formula(k_diffs ~ env_temp * copepods), df3_home)
 diffs_mdl1 = lm(@formula(k_diffs ~ env_temp + copepods), df3_home)
 
@@ -462,6 +468,85 @@ diffs_mdl1 = lm(@formula(r_diffs ~ pc1 + pc2), df3_home)
 
 diffs_mdl1 = lm(@formula(k_diffs ~ pc1 * pc2), df3_home)
 diffs_mdl1 = lm(@formula(k_diffs ~ pc1 + pc2), df3_home)
+
+#=
+p5 = plot(xlabel = "Traits",
+    ylabel = "Shift in carrying capacity, K",
+    size=(500,500),
+    dpi=600,
+    margin = 5Plots.mm)
+# plot again based on the 
+scatter!(p5,zscore(df3_home.pc1),df3_home.k_diffs,
+    label="pc1",
+    color=gradient[2]) #label="20C_nopreds"
+scatter!(p5,zscore(df3_home.pc2),df3_home.k_diffs,
+    label="pc2",
+    color=gradient[8])
+
+
+p6 = plot(xlabel = "Traits",
+    ylabel = "Shift in r",
+    size=(500,500),
+    dpi=600,
+    margin = 5Plots.mm)
+# plot again based on the 
+scatter!(p6,zscore(df3_home.pc1),df3_home.r_diffs,
+    color=gradient[2]) #label="20C_nopreds"
+scatter!(p6,zscore(df3_home.pc2),df3_home.r_diffs,
+    color=gradient[8])
+
+
+p7 = plot(p5,p6, layout=(1,2), size=(800,400))
+
+df.pc1resid = pc1resids
+
+partialreg = lm(@formula(kresid ~ pc1resid), df)
+
+scatter!(p6,df.pc1resid,df.kresid,
+    color=gradient[2]) 
+
+predict(partialreg)
+plot!(p6,new_x.pc1resid,df_predict_y.prediction)
+    plot!(p6,new_x.pc1resid,df_predict_y.lower,df_predict_y.upper; color = (:green, 0.2))
+
+    plot!(p6,new_x.pc1resid; ribbon = df_predict_y.lower, df_predict_y.upper)
+=#
+####################################################################
+##### the working model for partial regression plots
+####################################################################
+
+xreg = lm(@formula(k_diffs ~ pc2), df3_home)
+yreg = lm(@formula(pc1 ~ pc2), df3_home)
+
+kresids = df3_home.k_diffs - predict(xreg)
+pc1resids = df3_home.pc1 - predict(yreg)
+
+df = DataFrame(kresid = kresids)
+
+    new_x = DataFrame(pc1resid = range(minimum(pc1resids), maximum(pc1resids), length=10))
+    df_predict_y = predict(partialreg, new_x, interval=:confidence, level = 0.95)
+        df_predict_y[!,:prediction] = convert.(Float64,df_predict_y.prediction)
+        df_predict_y[!,:lower] = convert.(Float64,df_predict_y.lower)
+        df_predict_y[!,:upper] = convert.(Float64,df_predict_y.upper)
+
+p6 = plot(new_x.pc1resid, df_predict_y.prediction,
+        ribbon=(df_predict_y.prediction .- df_predict_y.lower, df_predict_y.upper .- df_predict_y.prediction),
+        fillalpha=0.2)
+        scatter!(p6,pc1resids,kresids)
+
+####################################################################
+####################################################################
+
+#############################
+
+diffs_mdl1 = lm(@formula(k_diffs ~ pc1 + pc2 * mean_k), df3_home)
+diffs_mdl1 = lm(@formula(r_diffs ~ pc1 + pc2 + mean_r), df3_home)
+
+
+diffs_mdl1 = lm(@formula(k_diffs ~ mean_k), df3_home)
+diffs_mdl1 = lm(@formula(r_diffs ~ mean_r), df3_home)
+
+
 
 diffs_mdl1 = lm(@formula(r_diffs ~ env_temp + copepods + pc1), df3_home)
 diffs_mdl1 = lm(@formula(r_diffs ~ env_temp + pc1), df3_home)
